@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>List Match</title>
+<style>
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+:root {
+  color-scheme: light;
+  --ink: #1c243b;
+  --muted: #556177;
+  --rule: #dce1eb;
+  --accent: #493ac6;
+  --tint: #eeecff;
+  --teal: #087061;
+  --mint: #ddf6ee;
+}
+body {
+  margin: 0;
+  background: #f5f6fa;
+  color: var(--ink);
+  font: 15px/1.5 system-ui, "Malgun Gothic", sans-serif;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+button, textarea, input { font: inherit; color: inherit }
+button, .option { cursor: pointer; min-height: 42px }
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  padding: 7px 12px;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 600;
+}
+button:hover:enabled { background: #e7e9f3 }
+button:disabled { cursor: default; color: #727b8e }
+:focus-visible { outline: 3px solid #695aff; outline-offset: 2px }
+svg { flex: none; vertical-align: middle }
+h1, h2, p { margin: 0 }
+h1 { font-size: 24px; letter-spacing: -.045em }
+h2 { font-size: 18px; letter-spacing: -.02em }
+.row, .group, .option { display: flex; align-items: center; gap: 10px }
+.row { justify-content: space-between; flex-wrap: wrap }
+.wrap { max-width: 1112px; margin: auto; padding-inline: 26px }
+.muted, .hint { color: var(--muted); font-size: 14px }
+header { background: white; border-bottom: 1px solid var(--rule) }
+header .wrap { min-height: 74px }
+.local { font-size: 13px; color: var(--teal); margin-right: 12px; gap: 6px }
+.lang { padding: 3px; background: #f0f1f6; border-radius: 10px; gap: 2px }
+.lang button { min-height: 32px; border-radius: 7px; padding: 4px 10px; font-size: 13px }
+.lang button[aria-pressed=true] { color: var(--accent); background: white; box-shadow: 0 1px 4px #1c243b1a }
+main { padding-block: 17px 32px }
+.guide { margin-bottom: 12px }
+.link { color: var(--accent) }
+.panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px }
+.card {
+  background: white;
+  border: 1px solid var(--rule);
+  border-radius: 15px;
+  box-shadow: 0 2px 4px #17234705;
+  min-width: 0;
+}
+.head { padding: 12px 17px; border-bottom: 1px solid #eceef4; font-weight: 650 }
+.badge {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  background: var(--tint);
+  border-radius: 8px;
+  color: var(--accent);
+  font-weight: 750;
+}
+.second { background: var(--mint); color: var(--teal) }
+.head .muted { font-size: 13px; font-weight: 500 }
+textarea {
+  display: block;
+  width: 100%;
+  border: none;
+  border-radius: 0 0 14px 14px;
+  background: white;
+  resize: vertical;
+  height: clamp(132px, 18vh, 224px);
+  min-height: 85px;
+  padding: 12px 17px;
+  white-space: pre;
+  font: 16px/1.55 ui-monospace, Consolas, monospace;
+  tab-size: 4;
+}
+textarea::placeholder { color: #71798d; font: 15px/1.55 system-ui, sans-serif }
+textarea:focus { outline: 2px solid var(--accent); outline-offset: -2px }
+.options { margin-block: 10px 16px; gap: 4px 12px; font-size: 14px }
+.options .group { flex-wrap: wrap; gap: 0 22px }
+.option { gap: 8px }
+input { width: 17px; height: 17px; margin: 0; accent-color: var(--accent) }
+#clear { color: var(--muted) }
+#clear:disabled { opacity: .65 }
+#clear.undo { color: var(--accent); background: var(--tint) }
+#warning { background: #fff1d7; color: #794000; padding: 10px 15px; margin-top: 10px; border-radius: 9px }
+.filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 6px; gap: 5px; border-bottom: 1px solid var(--rule) }
+.filters button {
+  min-width: 0;
+  min-height: 55px;
+  padding: 9px 14px;
+  font-size: 15px;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+.filters button[aria-pressed=true] { background: var(--tint); color: #392bb1; border-color: #c8c2ff }
+.filters b { margin-left: auto; font-size: 20px; line-height: 1.2; letter-spacing: -.03em }
+.filters svg { width: 28px; height: 22px }
+.tools { padding: 13px 19px; gap: 10px }
+.tools .hint { margin-top: 2px; font-size: 13px }
+#variants { padding: 7px 12px; background: #f8f8fd; font-size: 14px; border-bottom: 1px solid var(--rule) }
+#variants button[aria-pressed=true] { background: var(--accent); color: white }
+.primary { color: white; background: var(--accent); padding-inline: 16px }
+.primary:hover:enabled { background: #392ba5 }
+.primary:disabled { background: #eef0f6; color: #687186 }
+#status:not(:empty) { padding: 0 19px 12px; color: var(--teal); font-weight: 600 }
+.scroll { max-height: 49vh; overflow: auto; border-radius: 0 0 14px 14px }
+table { width: 100%; border-collapse: collapse; table-layout: fixed }
+th, td { padding: 9px 18px; text-align: right }
+th { background: #f5f6fa; color: var(--muted); font-size: 13px; position: sticky; top: 0; z-index: 1 }
+td { border-top: 1px solid #e9ebf2; vertical-align: top }
+th:first-child, td:first-child { text-align: left }
+th:not(:first-child) { width: 15% }
+td:first-child { font-family: ui-monospace, Consolas, monospace; white-space: pre-wrap; tab-size: 4 }
+td:nth-child(2) { color: var(--accent) }
+td:nth-child(3) { color: var(--teal) }
+td:last-child { font-weight: 650 }
+tr:hover td { background: #fafaff }
+details { margin-top: 4px; color: var(--muted); font: 14px/1.6 system-ui, sans-serif }
+summary { cursor: pointer; color: var(--accent); font-weight: 600 }
+pre { margin: 5px 0; white-space: pre-wrap; max-height: 175px; overflow: auto; unicode-bidi: plaintext }
+#empty { padding: 24px 16px 32px; text-align: center; border-top: 1px solid #eceef4 }
+#empty svg { margin-bottom: 10px }
+#empty p { margin: 5px auto 0; max-width: 550px }
+#pages { padding: 6px 14px; border-top: 1px solid var(--rule) }
+dialog { width: min(500px, 94%); border: 0; border-radius: 16px; color: inherit; padding: 22px }
+dialog::backdrop { background: #17203970 }
+dialog p { margin-block: 8px 14px }
+dialog textarea { border: 1px solid var(--rule); border-radius: 8px; margin-bottom: 12px }
+@media (max-width: 800px) {
+  .wrap { padding-inline: 15px }
+  .filters button { padding: 8px; font-size: 14px; gap: 5px }
+  .filters b { font-size: 17px }
+  .filters svg { width: 22px }
+  .tools > div { flex: 1; min-width: 155px }
+  th, td { padding: 9px }
+}
+@media (max-width: 680px) {
+  header .wrap { padding-block: 7px; row-gap: 4px }
+  h1 { font-size: 21px }
+  .preferences { display: contents }
+  .local { order: 1; flex-basis: 100%; margin: 0; font-size: 12px }
+  .lang button { min-height: 36px; padding-inline: 9px }
+  main { padding-top: 6px }
+  .guide { flex-direction: column-reverse; align-items: stretch; gap: 4px; margin-bottom: 10px }
+  .guide button { align-self: flex-end; padding-inline: 4px; font-size: 13px }
+  .guide p { font-size: 13px }
+  .panels { grid-template-columns: minmax(0, 1fr); gap: 10px }
+  .head { padding: 8px 12px; font-size: 14px }
+  .badge { width: 25px; height: 25px }
+  textarea { height: 95px; padding: 9px 12px }
+  .options { margin-block: 4px 8px; font-size: 13px }
+  .options .group { gap: 0 12px }
+  .option { gap: 5px }
+  .options button { padding: 5px; font-size: 13px; margin-left: auto }
+  .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; padding: 4px }
+  .filters button { min-height: 44px; padding: 6px }
+  .tools { padding: 12px; flex-wrap: wrap }
+  .tools h2 { font-size: 16px }
+  .primary { padding-inline: 10px }
+  th, td { padding: 8px 6px; font-size: 13px }
+  th:not(:first-child) { width: 17% }
+  th:last-child { width: 21% }
+}
+@media (max-width: 400px) {
+  .filters svg { display: none }
+  .wrap { padding-inline: 10px }
+  .lang button { padding-inline: 6px }
+  .tools > div { flex-basis: 100% }
+  #copy { width: 100% }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap row">
+    <div class="group">
+      <svg aria-hidden="true" width="37" height="38" viewBox="0 0 38 38" fill="none">
+        <rect x="1" y="2" width="26" height="29" rx="7" fill="#5443d8"/>
+        <path d="M7 10h13M7 16h8M7 22h4" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+        <rect x="14" y="13" width="23" height="23" rx="7" fill="#86e6c6" stroke="white" stroke-width="2"/>
+        <path d="m20 24 4 4 7-8" stroke="#15433d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <h1 data-t="name"></h1>
+    </div>
+    <div class="group preferences">
+      <span class="group local">
+        <svg aria-hidden="true" width="17" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 1 16 4V8Q16 14 9 17 2 14 2 8V4Z"/><path d="m5.5 8.5 2.5 2.6 4.5-5"/></svg>
+        <span data-t="local"></span>
+      </span>
+      <div class="group lang" role="group" aria-label="Language / 언어">
+        <button lang="en" id="en">English</button>
+        <button lang="ko" id="ko">한국어</button>
+      </div>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="row guide">
+    <p id="guide" data-t="guide"></p>
+    <button class="link" id="sample">
+      <svg aria-hidden="true" width="17" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="14" height="14" rx="3"/><path d="M5 6h8M5 9h5M5 12h7"/></svg>
+      <span data-t="sample"></span>
+    </button>
+  </div>
+  <div class="panels">
+    <div class="card">
+      <div class="row head">
+        <label for="a" class="group"><span class="badge">A</span><span data-t="first"></span></label>
+        <span id="countA" class="muted"></span>
+      </div>
+      <textarea id="a" aria-describedby="guide countA" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" translate="no" wrap="off"></textarea>
+    </div>
+    <div class="card">
+      <div class="row head">
+        <label for="b" class="group"><span class="badge second">B</span><span data-t="second"></span></label>
+        <span id="countB" class="muted"></span>
+      </div>
+      <textarea id="b" aria-describedby="guide countB" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" translate="no" wrap="off"></textarea>
+    </div>
+  </div>
+  <p id="warning" role="alert" hidden></p>
+  <div class="row options">
+    <div class="group">
+      <label class="option"><input id="trim" type="checkbox" autocomplete="off"><span data-t="trim"></span></label>
+      <label class="option"><input id="fold" type="checkbox" autocomplete="off"><span data-t="fold"></span></label>
+    </div>
+    <button id="clear"></button>
+  </div>
+  <section class="card" aria-labelledby="heading">
+    <div class="filters" role="group" id="filters">
+      <button data-view="onlyA">
+        <svg aria-hidden="true" viewBox="0 0 30 22"><circle cx="19" cy="11" r="9" stroke="#09927c" stroke-width="2" fill="none"/><circle cx="11" cy="11" r="10" fill="#6150dc"/></svg>
+        <span data-t="onlyA"></span><b></b>
+      </button>
+      <button data-view="onlyB">
+        <svg aria-hidden="true" viewBox="0 0 30 22"><circle cx="11" cy="11" r="9" stroke="#6150dc" stroke-width="2" fill="none"/><circle cx="19" cy="11" r="10" fill="#09927c"/></svg>
+        <span data-t="onlyB"></span><b></b>
+      </button>
+      <button data-view="both">
+        <svg aria-hidden="true" viewBox="0 0 30 22"><circle cx="11" cy="11" r="9" stroke="#6150dc" stroke-width="2" fill="none"/><circle cx="19" cy="11" r="9" stroke="#09927c" stroke-width="2" fill="none"/><path d="M15 2a10 10 0 0 1 0 18 10 10 0 0 1 0-18" fill="#364376"/></svg>
+        <span data-t="both"></span><b></b>
+      </button>
+      <button data-view="dupes">
+        <svg aria-hidden="true" viewBox="0 0 30 22" fill="none" stroke="#b46319" stroke-width="2"><rect x="5" y="2" width="14" height="14" rx="4"/><rect x="11" y="6" width="14" height="14" rx="4" fill="#ffe3ad"/></svg>
+        <span data-t="dupes"></span><b></b>
+      </button>
+    </div>
+    <div id="variants" hidden><button data-view="merged" class="link"><span data-t="merged"></span><b></b></button></div>
+    <div class="row tools">
+      <div>
+        <h2 id="heading" aria-live="polite" aria-atomic="true"></h2>
+        <p class="hint" id="rule"></p>
+      </div>
+      <button class="primary" id="copy" aria-describedby="rule">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="7" y="7" width="11" height="11" rx="2"/><path d="M13 5V4Q13 2 11 2H4Q2 2 2 4V11Q2 13 4 13H5"/></svg>
+        <span data-t="copy"></span>
+      </button>
+    </div>
+    <p id="status" role="status"></p>
+    <div id="empty">
+      <svg aria-hidden="true" width="77" height="52" viewBox="0 0 77 52" fill="none" stroke-linecap="round">
+        <rect x="3" y="2" width="43" height="41" rx="7" fill="#eeecff" stroke="#bcb5fa"/>
+        <path d="M12 13h24M12 22h18M12 31h11" stroke="#897de7" stroke-width="3"/>
+        <rect x="31" y="10" width="43" height="40" rx="7" fill="#e1f7f0" stroke="#88cbbb"/>
+        <path d="M41 21h23M41 30h13M41 39h19" stroke="#3eaa91" stroke-width="3"/>
+      </svg>
+      <h2 id="emptyTitle"></h2>
+      <p class="muted" id="emptyText"></p>
+    </div>
+    <div id="results" class="scroll" tabindex="0" role="region" aria-labelledby="heading" hidden>
+      <table aria-labelledby="heading">
+        <thead><tr><th scope="col" data-t="item"></th><th scope="col">A</th><th scope="col">B</th><th scope="col">A − B</th></tr></thead>
+        <tbody id="rows" translate="no"></tbody>
+      </table>
+    </div>
+    <div id="pages" class="row muted" hidden>
+      <button class="link" id="prev" data-t="prev"></button>
+      <span id="range"></span>
+      <button class="link" id="next" data-t="next"></button>
+    </div>
+  </section>
+</main>
+<dialog id="manual" aria-labelledby="manualTitle" aria-describedby="manualHelp">
+  <h2 id="manualTitle" data-t="manualTitle"></h2>
+  <p id="manualHelp" data-t="manualHelp"></p>
+  <textarea readonly id="output" aria-labelledby="manualTitle" spellcheck="false" autocomplete="off" translate="no" wrap="off"></textarea>
+  <div class="row"><button class="link" id="select" data-t="select"></button><button class="primary" id="close" data-t="close"></button></div>
+</dialog>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const inputs = [$("a"), $("b")];
+const views = document.querySelectorAll("[data-view]");
+const pageSize = 100;
+const words = {
+  name: ["List Match", "목록 맞추기"],
+  local: ["Offline · No saving", "오프라인 · 저장 안 함"],
+  guide: ["Paste one Excel column or plain text. One item per line. Blank lines are skipped.",
+          "엑셀 한 열이나 일반 텍스트를 붙여넣으세요. 한 줄이 한 항목이며 빈 줄과 공백뿐인 줄은 제외합니다."],
+  sample: ["Try an example", "예시 넣기"],
+  first: ["First list", "첫째 목록"],
+  second: ["Second list", "둘째 목록"],
+  hintA: ["Paste here, e.g. applicants", "예를 들어 신청자 명단을 붙여넣으세요"],
+  hintB: ["Paste here, e.g. people who submitted", "예를 들어 제출자 명단을 붙여넣으세요"],
+  trim: ["Ignore outer spaces", "앞뒤 공백 무시"],
+  fold: ["Ignore case", "대소문자 무시"],
+  tabs: [" — Tabs detected. Each row, including all its columns, counts as one item. For single values, paste just one column.",
+         "에 탭이 있습니다. 여러 열을 포함한 한 줄 전체를 한 항목으로 셉니다. 값 하나씩 비교하려면 한 열만 붙여넣으세요."],
+  clear: ["Clear both", "모두 비우기"],
+  undo: ["Undo clear", "비우기 취소"],
+  restored: ["Lists restored.", "목록을 복원했습니다."],
+  cleared: ["Lists cleared. Undo before entering new text.", "목록을 비웠습니다. 새로 입력하기 전까지 복원할 수 있습니다."],
+  filters: ["Distinct items by result", "결과별 고유 항목 수"],
+  onlyA: ["A only", "A에만"],
+  onlyB: ["B only", "B에만"],
+  both: ["In both", "공통"],
+  dupes: ["Duplicates", "중복"],
+  merged: ["Review merged spellings", "합쳐진 원문 보기"],
+  titleonlyA: ["Missing from B", "B에 없는 항목"],
+  titleonlyB: ["Missing from A", "A에 없는 항목"],
+  titleboth: ["Found in both lists", "두 목록에 모두 있는 항목"],
+  titledupes: ["Repeated within A or B", "A 또는 B에서 두 번 이상 나온 항목"],
+  titlemerged: ["Different spellings matched by your options", "선택한 조건으로 합쳐진 항목"],
+  rule: ["Totals count distinct items. A and B show occurrences. Copy keeps the first original line per item, in order.",
+         "건수는 고유 항목 수이고, 표의 A와 B는 등장 횟수입니다. 항목마다 처음 나온 원문 한 줄을 순서대로 복사합니다."],
+  order: ["A first, then B.", "A를 먼저 보고 이어서 B를 봅니다."],
+  all: ["Includes all pages.", "모든 페이지를 복사합니다."],
+  item: ["Original item", "원문"],
+  copy: ["Copy results", "결과 복사"],
+  prev: ["Previous", "이전"],
+  next: ["Next", "다음"],
+  start: ["See who’s missing", "누가 빠졌는지 확인하세요"],
+  intro: ["Put applicants in A and submissions in B. To find duplicates, one list is enough.",
+          "A에 신청자, B에 제출자를 넣으면 미제출자가 보입니다. 중복은 한 목록만 있어도 찾을 수 있습니다."],
+  noneonlyA: ["No items unique to A", "A에만 있는 항목이 없습니다"],
+  noneonlyB: ["No items unique to B", "B에만 있는 항목이 없습니다"],
+  noneboth: ["No shared items", "공통 항목이 없습니다"],
+  nonedupes: ["No duplicates", "중복이 없습니다"],
+  needA: ["A is empty. Paste into A or review B only and Duplicates.", "A가 비어 있습니다. A를 채우거나 ‘B에만’ 또는 ‘중복’을 확인하세요."],
+  needB: ["B is empty. Paste into B or review A only and Duplicates.", "B가 비어 있습니다. B를 채우거나 ‘A에만’ 또는 ‘중복’을 확인하세요."],
+  once: ["An item appearing once in each list is shared, not repeated.", "두 목록에 한 번씩 나온 항목은 공통에만 포함됩니다."],
+  manualTitle: ["Copy manually", "직접 복사하기"],
+  manualHelp: ["Automatic copy failed. Press Ctrl+C or ⌘C, or use Copy in the selection menu.",
+               "복사에 실패했습니다. Ctrl+C 또는 ⌘C를 누르거나 선택 메뉴에서 복사하세요."],
+  select: ["Select all", "전체 선택"],
+  close: ["Close", "닫기"]
+};
+let ko = false;
+const t = key => words[key][Number(ko)];
+const fmt = n => n.toLocaleString(ko ? "ko-KR" : "en-US");
+const items = n => ko ? fmt(n) + "개" : fmt(n) + (n === 1 ? " item" : " items");
+let view = "onlyA";
+let page = 0;
+let backup = null;
+let statusKey = "";
+let groups, counts, tabs;
+
+function compare() {
+  const index = new Map();
+  counts = [0, 0];
+  tabs = [];
+  const trim = $("trim").checked;
+  const fold = $("fold").checked;
+  // Textarea values use LF even when pasted from a CRLF source.
+  inputs.forEach((input, side) => {
+    let hasTabs = false;
+    for (const raw of input.value.split("\n")) {
+      if (!raw.trim()) continue;
+      if (raw.includes("\t")) hasTabs = true;
+      counts[side]++;
+      let key = trim ? raw.trim() : raw;
+      if (fold) key = key.toLowerCase();
+      let entry = index.get(key);
+      if (!entry) {
+        entry = {raw, hits: [0, 0]};
+        index.set(key, entry);
+      }
+      // Allocate a spelling breakdown only when a second form actually occurs.
+      if (raw !== entry.raw && !entry.forms) {
+        entry.forms = new Map([[entry.raw, entry.hits.slice()]]);
+      }
+      if (entry.forms) {
+        if (!entry.forms.has(raw)) entry.forms.set(raw, [0, 0]);
+        entry.forms.get(raw)[side]++;
+      }
+      entry.hits[side]++;
+    }
+    if (hasTabs) tabs.push(side ? "B" : "A");
+  });
+  groups = {onlyA: [], onlyB: [], both: [], dupes: [], merged: []};
+  for (const entry of index.values()) {
+    const [a, b] = entry.hits;
+    groups[!b ? "onlyA" : !a ? "onlyB" : "both"].push(entry);
+    if (a > 1 || b > 1) groups.dupes.push(entry);
+    if (entry.forms) groups.merged.push(entry);
+  }
+  if (view === "merged" && !groups.merged.length) view = "onlyA";
+  page = 0;
+  render();
+}
+
+function addRow(entry) {
+  const row = $("rows").insertRow();
+  const cell = row.insertCell();
+  const value = document.createElement("bdi");
+  value.textContent = entry.raw;
+  cell.append(value);
+  if (entry.forms) {
+    const details = document.createElement("details");
+    const summary = document.createElement("summary");
+    const n = fmt(entry.forms.size);
+    summary.dataset.count = n;
+    summary.textContent = spellingLabel(n);
+    const pre = document.createElement("pre");
+    pre.tabIndex = 0;
+    details.ontoggle = () => {
+      if (!details.open || pre.textContent) return;
+      pre.textContent = Array.from(entry.forms, ([raw, [a, b]]) =>
+        "A " + fmt(a) + " · B " + fmt(b) + "   " + JSON.stringify(raw)).join("\n");
+    };
+    details.append(summary, pre);
+    cell.append(details);
+  }
+  const [a, b] = entry.hits;
+  row.insertCell().textContent = fmt(a);
+  row.insertCell().textContent = fmt(b);
+  row.insertCell().textContent = (a > b ? "+" : "") + fmt(a - b);
+}
+
+function spellingLabel(n) {
+  return ko ? "원문 " + n + "종" : n + " spellings";
+}
+
+function showStatus(key) {
+  statusKey = key;
+  if (key === "copied") {
+    const count = items(groups[view].length);
+    $("status").textContent = ko ? count + "를 복사했습니다." : "Copied " + count + ".";
+  } else {
+    $("status").textContent = key ? t(key) : "";
+  }
+}
+
+function render(keepRows = false) {
+  const result = groups[view];
+  const size = result.length;
+  const empty = !counts[0] && !counts[1];
+  const hasText = inputs.some(input => input.value !== "");
+  showStatus(keepRows ? statusKey : "");
+  $("sample").disabled = hasText;
+  $("clear").disabled = !hasText && !backup;
+  $("clear").classList.toggle("undo", !!backup);
+  $("clear").textContent = t(backup ? "undo" : "clear");
+  counts.forEach((count, i) => {
+    $("count" + (i ? "B" : "A")).textContent = fmt(count) + (ko ? "줄" : count === 1 ? " line" : " lines");
+  });
+  $("warning").hidden = !tabs.length;
+  $("warning").textContent = tabs.length ? tabs.join(", ") + t("tabs") : "";
+  $("variants").hidden = !groups.merged.length;
+  for (const button of views) {
+    const key = button.dataset.view;
+    button.setAttribute("aria-pressed", key === view);
+    button.querySelector("b").textContent = fmt(groups[key].length);
+  }
+  $("heading").textContent = t("title" + view) + " · " + items(size);
+  $("rule").textContent = t("rule") + (view === "onlyA" || view === "onlyB" ? "" : " " + t("order"))
+    + (size > pageSize ? " " + t("all") : "");
+  $("copy").disabled = !size;
+  $("empty").hidden = !!size;
+  $("results").hidden = !size;
+  if (!size) {
+    $("emptyTitle").textContent = t(empty ? "start" : "none" + view);
+    $("emptyText").textContent = empty ? t("intro") : view === "dupes" ? t("once")
+      : !counts[0] ? t("needA") : !counts[1] ? t("needB") : "";
+  }
+  const start = page * pageSize;
+  if (keepRows) {
+    for (const el of $("rows").querySelectorAll("summary")) el.textContent = spellingLabel(el.dataset.count);
+  } else {
+    $("rows").replaceChildren();
+    result.slice(start, start + pageSize).forEach(addRow);
+    $("results").scrollTop = 0;
+  }
+  $("pages").hidden = size <= pageSize;
+  $("prev").disabled = page === 0;
+  $("next").disabled = start + pageSize >= size;
+  $("range").textContent = fmt(start + 1) + "–" + fmt(Math.min(size, start + pageSize)) + " / " + fmt(size);
+}
+
+function language(korean) {
+  ko = korean;
+  document.documentElement.lang = ko ? "ko" : "en";
+  document.title = t("name");
+  $("ko").setAttribute("aria-pressed", ko);
+  $("en").setAttribute("aria-pressed", !ko);
+  for (const el of document.querySelectorAll("[data-t]")) el.textContent = t(el.dataset.t);
+  $("a").placeholder = t("hintA");
+  $("b").placeholder = t("hintB");
+  $("filters").setAttribute("aria-label", t("filters"));
+  if (groups) render(true);
+  else compare();
+}
+
+$("en").onclick = () => language(false);
+$("ko").onclick = () => language(true);
+for (const button of views) button.onclick = () => {
+  view = button.dataset.view;
+  page = 0;
+  render();
+};
+$("prev").onclick = () => { page--; render(); };
+$("next").onclick = () => { page++; render(); };
+for (const input of inputs) input.oninput = () => {
+  backup = null;
+  compare();
+};
+$("trim").onchange = $("fold").onchange = compare;
+$("sample").onclick = () => {
+  backup = null;
+  $("a").value = "0017\nMina\n하늘\nNoah\n0017";
+  $("b").value = "하늘\n0017\nSol\nmina\nSol";
+  view = "onlyA";
+  compare();
+  $("a").focus();
+};
+$("clear").onclick = () => {
+  const restore = backup;
+  backup = restore ? null : {values: inputs.map(input => input.value), view};
+  if (restore) view = restore.view;
+  inputs.forEach((input, i) => { input.value = restore ? restore.values[i] : ""; });
+  compare();
+  showStatus(restore ? "restored" : "cleared");
+};
+function selectOutput() {
+  $("output").focus();
+  $("output").select();
+}
+$("copy").onclick = async () => {
+  const result = groups[view];
+  const text = result.map(entry => entry.raw).join("\n");
+  try {
+    await navigator.clipboard.writeText(text);
+    if (groups[view] === result) showStatus("copied");
+  } catch {
+    if (groups[view] !== result) return;
+    $("output").value = text;
+    $("manual").showModal();
+    selectOutput();
+  }
+};
+$("select").onclick = selectOutput;
+$("close").onclick = () => $("manual").close();
+$("manual").onclose = () => { $("output").value = ""; };
+language(false);
+</script>
+</body>
+</html>
